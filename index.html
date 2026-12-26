@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set list</title>
+<meta name="claude:search" content="A multitrack stem player for live music. Load the audio stems of a song, including click and guide, mix them on channel faders, send click and guide to one side and the band to the other, jump between or loop song sections on the bar, and line songs up in set lists. Dark stage mixer look with coloured section blocks. Also called a backing track player, stems player or Playback-style app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Set list">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="menu" class="icon" aria-label="Show set list"></button>
+    <div id="head"><h1 id="title">Set list</h1><p id="meta"></p></div>
+    <div id="clock"><b id="time">0:00</b><span id="bar"></span></div>
+    <button id="edit" class="icon" aria-label="Song settings"></button>
+  </header>
+
+  <aside id="side">
+    <div class="row"><select id="setPick" aria-label="Set list"></select><button id="setMenu" class="icon" aria-label="Set list options"></button></div>
+    <ol id="songs"></ol>
+    <div class="col">
+      <button id="addSong" class="solid">Import song</button>
+      <button id="addLib" hidden>Add from library</button>
+      <p class="hint">Choose all the stems for one song, or a zip of them.</p>
+    </div>
+  </aside>
+  <div id="shade"></div>
+
+  <main>
+    <section id="arr" aria-label="Arrangement">
+      <canvas id="wave" aria-label="Song timeline. Tap to move the playhead."></canvas>
+      <div id="sections"></div>
+    </section>
+    <section id="mixer" aria-label="Mixer"></section>
+  </main>
+
+  <footer>
+    <div class="grp">
+      <button id="prev" class="icon" aria-label="Previous song"></button>
+      <button id="toStart" class="icon" aria-label="Back to start"></button>
+      <button id="play" aria-label="Play"></button>
+      <button id="next" class="icon" aria-label="Next song"></button>
+    </div>
+    <div class="grp">
+      <button id="loop">Loop</button>
+      <button id="fade">Fade out</button>
+    </div>
+    <label>Jump<select id="quant"><option value="bar">Next bar</option><option value="section">End of section</option><option value="now">Right away</option></select></label>
+    <label>Output<select id="mode"><option value="stereo">Everything, both sides</option><option value="split">Click and guide left, band right</option><option value="quad">Band 1-2, click and guide 3-4</option></select></label>
+  </footer>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input id="files" type="file" multiple hidden accept="audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.ogg,.zip,application/zip">
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
