@@ -24,6 +24,9 @@ async function run(part, url, br) {
   await page.click('#play'); const p = await pos(); await wait(300); assert.equal(await pos(), p, 'paused');
   }
 
+  // Mimic iOS cutting the storage connection, far more often than it really does.
+  if (part === 'dropped') await page.evaluate(() => { window.drops = 0; let live; const real = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { live = this; return real.apply(this, a); }; setInterval(() => { if (live) { live.close(); live = null; drops++; } }, 100); });
+
   // Two copies of a file, one inverted, must cancel at every moment if stems are sample-locked.
   const saw = t => 0.4 * Math.sin(2 * Math.PI * 220 * t) + 0.2 * Math.sin(2 * Math.PI * 331 * t), D = 24, bpm = 132;
   const click = t => { const u = (t - 0.25) % (60 / bpm); return t >= 0.25 && u < 0.03 ? 0.6 * Math.sin(2 * Math.PI * 1200 * u) : 0; };
@@ -33,7 +36,12 @@ async function run(part, url, br) {
   assert.equal(s.tr[1][0], 'Bass'); assert.equal(s.bpm, bpm); assert(Math.abs(s.fb - 0.25) < 0.005);
   assert.deepEqual(s.tr.map(t => t[1]), ['click', 'bass', 'guitar']); assert.equal(s.tr[0][2], 'cue');
   await page.evaluate(() => { const b = 60 / 132 * 4; app.song.sections = [0, 2, 4, 8].map((n, i) => ({ id: 's' + i, name: ['Intro', 'Verse', 'Chorus', 'Outro'][i], t: 0.25 + n * b })); });
-  if (part !== 'library') {
+  if (part === 'dropped') {
+    assert(await page.evaluate(() => drops) > 2, 'connection was dropped during import');
+    await page.click('#play'); await wait(3000); assert(await pos() > 2);
+    const r = await page.evaluate(async () => { const { get } = await import('./js/db.js'); let ok = 0, all = 0; for (const t of app.song.tracks) for (let i = 0; i < t.has.length; i++) if (t.has[i]) { all++; if (await get('chunks', t.id + ':' + i)) ok++; } return [ok, all]; });
+    console.log('dropped: chunks saved', r); assert(r[1] > 20 && r[0] === r[1]);
+  } else if (part !== 'library') {
   await page.evaluate(async () => { // tap the band bus
     app.eng.init(); const c = app.eng.ctx; await c.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}})`], { type: 'text/javascript' })));
     const n = new AudioWorkletNode(c, 'tap'); window.rec = []; n.port.onmessage = e => rec.push(e.data); app.eng.bus.band.connect(n); const z = c.createGain(); z.gain.value = 0; n.connect(z); z.connect(c.destination);
@@ -70,11 +78,11 @@ async function run(part, url, br) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.click('#menu'); await wait(300); await shot('phone-side');
   }
-  assert.deepEqual(errs, []); console.log(part, 'passed');
+  assert.equal(errs.join('\n'), '', part); console.log(part, 'passed');
 }
 (async () => {
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`;
   const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  await Promise.all(['library', 'jumps', 'continuity'].map(p => run(p, url, br)));
+  await Promise.all((process.env.PARTS || 'library,jumps,continuity,dropped').split(',').map(p => run(p, url, br)));
   console.log('ALL PASS'); await br.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

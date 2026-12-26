@@ -75,10 +75,10 @@ export class Engine {
   }
   /** Keep the audio at the top and at every marker warm so starts and jumps are instant. */
   preload() { for (const t of [0, ...this.song.sections.map(s => s.t)]) this.warm(F(t)); }
-  warm(p) {
+  warm(p) {   // only a head start: a failed read here is retried when the chunk is due, so never reject
     return Promise.all(this.song.tracks.map(t => {
       const i = Math.floor((p - XF - F(t.offset / 1000)) / CHUNK);
-      return Promise.all([i, i + 1].filter(k => t.has[k]).map(k => pcm(t.id + ':' + k)));
+      return Promise.all([i, i + 1].filter(k => t.has[k]).map(k => pcm(t.id + ':' + k).catch(() => {})));
     }));
   }
   buildStrips() {

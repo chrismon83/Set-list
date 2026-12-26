@@ -288,7 +288,7 @@ async function bring(files, into) {
   } catch (e) { console.error(e); problems.push(/quota/i.test(e.name + e.message) ? 'This device is out of storage for this app. Delete a song and try again' : e.message); }
   busy = false; dlg.close();
   if (last && last === song) { eng.refresh().catch(fail); render(); } else if (last && !eng.playing) open(last.id); else renderSide();
-  if (problems.length) modal('Some files were skipped', h('div', { className: 'list' }, problems.map(p => h('p', {}, p + '.'))));
+  if (problems.length) modal(last ? 'Some files were skipped' : 'Nothing was imported', h('div', { className: 'list' }, problems.map(p => h('p', {}, p.replace(/\.*$/, '.')))));
   else if (last && !into) toast(last.tempoSet ? `${last.title} added. Tempo read from the click: ${last.bpm} bpm.` : `${last.title} added. Set its tempo in song settings.`);
 }
 let drags = 0;
